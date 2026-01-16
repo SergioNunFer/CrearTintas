@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TintaCalc</title>
+  <style>
+    :root { --b:#e6e6e6; --bg:#fafafa; --txt:#111; --muted:#666; }
+    *{ box-sizing:border-box; }
+    body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; color:var(--txt); background:#fff; }
+    header{
+      height:56px; display:flex; align-items:center; justify-content:space-between;
+      padding:0 14px; border-bottom:1px solid var(--b); background:#fff;
+    }
+    .left{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .brand{ font-weight:900; }
+    nav{ display:flex; gap:10px; }
+    nav a{
+      text-decoration:none; padding:8px 10px; border:1px solid var(--b); border-radius:10px; color:var(--txt);
+      background:#fff;
+    }
+    nav a.active{ background:var(--bg); }
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      border:1px solid var(--b); border-radius:999px; padding:6px 10px;
+      background:#fff; font-size:12px; color:var(--muted);
+    }
+    .dot{ width:16px; height:16px; border-radius:6px; border:1px solid rgba(0,0,0,.15); background:#fff; }
+    .mono{ font-family: ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace; }
+
+    .page{ height:calc(100vh - 56px); display:none; padding:12px; }
+    .page.active{ display:block; }
+    .panel{ border:1px solid var(--b); border-radius:14px; background:#fff; padding:12px; height:100%; overflow:hidden; }
+
+    .indexLayout{ height:100%; display:grid; grid-template-columns: 1.05fr 0.95fr; gap:12px; align-items:stretch; }
+    .controlsGrid{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; align-items:end; }
+    label{ font-size:12px; color:var(--muted); display:block; margin-bottom:6px; }
+    input, select{
+      width:100%; padding:10px 10px; border:1px solid var(--b); border-radius:12px; font-size:14px; background:#fff;
+    }
+    .btn{ padding:10px 12px; border:1px solid var(--b); border-radius:12px; background:#fff; cursor:pointer; font-weight:800; }
+    .btn.primary{ background:var(--bg); }
+    .btn:active{ transform: translateY(1px); }
+    .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+
+    .imgCol{ height:100%; display:grid; grid-template-rows: 1fr 1fr; gap:12px; }
+    .imgBox{
+      border:1px solid var(--b); border-radius:14px; background:var(--bg);
+      position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;
+      user-select:none;
+    }
+    .imgBox .hint{
+      position:absolute; top:10px; left:10px; z-index:2;
+      font-size:12px; color:var(--muted); background:rgba(255,255,255,.85);
+      border:1px solid var(--b); padding:6px 8px; border-radius:10px;
+    }
+    .imgActions{ position:absolute; top:10px; right:10px; z-index:3; display:flex; gap:8px; }
+    canvas{ width:100%; height:100%; display:block; }
+
+    .bottomBar{ margin-top:10px; display:flex; gap:10px; align-items:center; justify-content:space-between; }
+    .status{ font-size:12px; color:var(--muted); max-width:72%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .result{ font-size:22px; font-weight:900; }
+    .small{ font-size:12px; color:var(--muted); }
+
+    .adminLayout{ height:100%; display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    table{ width:100%; border-collapse:separate; border-spacing:0; border:1px solid var(--b); border-radius:14px; overflow:hidden; background:#fff; }
+    th, td{ padding:10px; border-bottom:1px solid var(--b); font-size:13px; vertical-align:middle; }
+    th{ background:var(--bg); text-align:left; }
+    tr:last-child td{ border-bottom:none; }
+    .right{ text-align:right; }
+
+    @media (max-width: 980px){
+      .indexLayout{ grid-template-columns:1fr; }
+      .imgCol{ grid-template-rows: 280px 280px; }
+      .page{ height:auto; min-height: calc(100vh - 56px); }
+      .panel{ overflow:visible; }
+      .status{ max-width:100%; white-space:normal; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="left">
+    <div class="brand">TintaCalc</div>
+    <div class="pill" id="modePill">Modo: <b>Normal</b></div>
+  </div>
+  <nav>
+    <a href="#/" id="navIndex">Index</a>
+    <a href="#/admin" id="navAdmin">Admin</a>
+  </nav>
+</header>
+
+<section class="page" id="pageIndex">
+  <div class="indexLayout">
+    <div class="panel">
+      <div class="controlsGrid">
+        <div>
+          <label>Nº Pedido</label>
+          <input id="orderId" type="text" placeholder="Ej: 11555" />
+        </div>
+        <div>
+          <label>Nombre</label>
+          <input id="orderName" type="text" placeholder="Ej: C2000" />
+        </div>
+        <div>
+          <label>m²</label>
+          <input id="m2" type="number" step="0.01" placeholder="Ej: 229" />
+        </div>
+
+        <div>
+          <label>Anilox</label>
+          <select id="aniloxSelect"></select>
+        </div>
+        <div>
+          <label>Pantone</label>
+          <select id="pantoneSelect"></select>
+        </div>
+        <div>
+          <label>Acciones</label>
+          <div class="row">
+            <button class="btn" id="colorBtn">COLOR</button>
+            <button class="btn" id="clearColorBtn">Borrar color</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottomBar">
+        <div class="status" id="status">Carga imagen, pulsa COLOR, pincha color, GENERAR.</div>
+        <div class="row">
+          <button class="btn primary" id="generateBtn">GENERAR</button>
+        </div>
+      </div>
+
+      <!-- ABAJO: pill del % + resultado -->
+      <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:flex-end; gap:10px;">
+        <div class="row" style="align-items:flex-end;">
+          <div class="pill">
+            <span class="dot" id="pickedDot"></span>
+            <span id="coveragePillText"><b>Color:</b> —</span>
+          </div>
+          <div class="small" id="coverageHint">Pulsa COLOR y pincha en la imagen.</div>
+        </div>
+
+        <div class="result" id="gramsOut">— g</div>
+      </div>
+
+      <div class="small" style="margin-top:8px;">
+        Nota: detección optimizada (tolerancia fija alta). Para mejores resultados: foto cerca y sin sombras.
+      </div>
+    </div>
+
+    <div class="panel imgCol">
+      <div class="imgBox">
+        <div class="hint">ANVERSO</div>
+        <div class="imgActions">
+          <button class="btn" id="uploadA">Subir</button>
+          <button class="btn" id="clearA">Quitar</button>
+        </div>
+        <canvas id="cvA"></canvas>
+        <input id="fileA" type="file" accept="image/*" hidden />
+      </div>
+
+      <div class="imgBox">
+        <div class="hint">REVERSO (opcional)</div>
+        <div class="imgActions">
+          <button class="btn" id="uploadR">Subir</button>
+          <button class="btn" id="clearR">Quitar</button>
+        </div>
+        <canvas id="cvR"></canvas>
+        <input id="fileR" type="file" accept="image/*" hidden />
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="pageAdmin">
+  <div class="adminLayout">
+    <div class="panel">
+      <h3 style="margin-top:0;">Admin: Anilox (g/m²)</h3>
+      <div class="row">
+        <div style="flex:1;">
+          <label>Anilox</label>
+          <input id="aniloxKey" type="text" placeholder="Ej: 180" />
+        </div>
+        <div style="flex:1;">
+          <label>Consumo (g/m²)</label>
+          <input id="aniloxVal" type="number" step="0.01" placeholder="Ej: 2.10" />
+        </div>
+        <div style="align-self:flex-end;">
+          <button class="btn primary" id="addAniloxBtn">Añadir/Actualizar</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <button class="btn" id="reloadDbBtn">Recargar db.json</button>
+        <button class="btn" id="downloadDbBtn">Descargar db.json</button>
+      </div>
+
+      <div style="margin-top:10px;">
+        <table>
+          <thead><tr><th>Anilox</th><th>Consumo</th><th class="right">Acción</th></tr></thead>
+          <tbody id="aniloxTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin-top:0;">Admin: Pantones</h3>
+      <div class="row">
+        <div style="flex:1;">
+          <label>Pantone</label>
+          <input id="pantoneName" type="text" placeholder="Ej: PANTONE 116 LM" />
+        </div>
+        <div style="align-self:flex-end;">
+          <button class="btn primary" id="addPantoneBtn">Añadir</button>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <table>
+          <thead><tr><th>Pantone</th><th class="right">Acción</th></tr></thead>
+          <tbody id="pantoneTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="small" style="margin-top:8px;">
+        Para guardar en GitHub: Descarga db.json y súbelo al repo (commit). El navegador no puede escribir en el repo.
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ===================== Config ===================== */
+const DB_URL = "./db.json";
+const TOL = 95;         // tolerancia fija alta
+const WHITE_THR = 248;  // umbral de blanco
+const MIN_PRINTABLE = 500;
+const MAX_SIDE = 520;
+
+/* ===================== Router ===================== */
+function setActiveRoute(){
+  const hash = location.hash || "#/";
+  const isAdmin = hash.startsWith("#/admin");
+  document.getElementById("pageIndex").classList.toggle("active", !isAdmin);
+  document.getElementById("pageAdmin").classList.toggle("active", isAdmin);
+  document.getElementById("navIndex").classList.toggle("active", !isAdmin);
+  document.getElementById("navAdmin").classList.toggle("active", isAdmin);
+}
+window.addEventListener("hashchange", setActiveRoute);
+setActiveRoute();
+
+/* ===================== Helpers ===================== */
+function rgbToHex(r,g,b){
+  const h = (x) => x.toString(16).padStart(2,'0');
+  return `#${h(r)}${h(g)}${h(b)}`.toUpperCase();
+}
+function distRGB(a,b){
+  const dr=a[0]-b[0], dg=a[1]-b[1], db=a[2]-b[2];
+  return Math.sqrt(dr*dr+dg*dg+db*db);
+}
+function isNearWhite(r,g,b){
+  return (r >= WHITE_THR && g >= WHITE_THR && b >= WHITE_THR);
+}
+function pct(x){ return (x*100).toFixed(1) + "%"; }
+
+/* ===================== DB in memory ===================== */
+let db = { anilox: {}, pantones: [] };
+
+async function loadDbFromJson(){
+  const res = await fetch(DB_URL, { cache: "no-store" });
+  if(!res.ok) throw new Error("No puedo cargar db.json. Usa GitHub Pages o un servidor local (no file://).");
+  const data = await res.json();
+  db.anilox = data.anilox && typeof data.anilox === "object" ? data.anilox : {};
+  db.pantones = Array.isArray(data.pantones) ? data.pantones : [];
+}
+
+/* ===================== Index refs ===================== */
+const aniloxSelect = document.getElementById("aniloxSelect");
+const pantoneSelect = document.getElementById("pantoneSelect");
+const statusEl = document.getElementById("status");
+const gramsOut = document.getElementById("gramsOut");
+const m2El = document.getElementById("m2");
+
+const pickedDot = document.getElementById("pickedDot");
+const coveragePillText = document.getElementById("coveragePillText");
+const coverageHint = document.getElementById("coverageHint");
+
+const modePill = document.getElementById("modePill");
+const colorBtn = document.getElementById("colorBtn");
+const clearColorBtn = document.getElementById("clearColorBtn");
+const generateBtn = document.getElementById("generateBtn");
+
+/* ===================== Render selects ===================== */
+function renderSelects(){
+  const aniloxEntries = Object.entries(db.anilox)
+    .map(([k,v]) => ({k, v: parseFloat(v)}))
+    .filter(x => Number.isFinite(x.v))
+    .sort((a,b)=> parseFloat(a.k) - parseFloat(b.k));
+
+  aniloxSelect.innerHTML = "";
+  if(aniloxEntries.length === 0){
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "— (añade en Admin)";
+    aniloxSelect.appendChild(opt);
+  }else{
+    for(const it of aniloxEntries){
+      const opt = document.createElement("option");
+      opt.value = it.k;
+      opt.textContent = `${it.k} (${it.v.toFixed(2)} g/m²)`;
+      aniloxSelect.appendChild(opt);
+    }
+  }
+
+  const ps = [...db.pantones].sort((a,b)=> a.localeCompare(b));
+  pantoneSelect.innerHTML = "";
+  if(ps.length === 0){
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "— (añade en Admin)";
+    pantoneSelect.appendChild(opt);
+  }else{
+    for(const p of ps){
+      const opt = document.createElement("option");
+      opt.value = p;
+      opt.textContent = p;
+      pantoneSelect.appendChild(opt);
+    }
+  }
+}
+
+/* ===================== Image subsystem ===================== */
+const cvA = document.getElementById("cvA");
+const cvR = document.getElementById("cvR");
+const ctxA = cvA.getContext("2d", {willReadFrequently:true});
+const ctxR = cvR.getContext("2d", {willReadFrequently:true});
+
+const fileA = document.getElementById("fileA");
+const fileR = document.getElementById("fileR");
+const uploadA = document.getElementById("uploadA");
+const uploadR = document.getElementById("uploadR");
+const clearA = document.getElementById("clearA");
+const clearR = document.getElementById("clearR");
+
+let imgA=null, imgR=null;
+let drawA=null, drawR=null;
+
+let pickingColor = false;
+let pickedRGB = null;
+let pickedFrom = null; // "A" or "R"
+
+function setMode(){
+  modePill.innerHTML = `Modo: <b>${pickingColor ? "Seleccionar COLOR" : "Normal"}</b>`;
+}
+setMode();
+
+function fitCanvas(canvas){
+  const w = canvas.parentElement.clientWidth;
+  const h = canvas.parentElement.clientHeight;
+  canvas.width = Math.max(320, Math.floor(w));
+  canvas.height = Math.max(220, Math.floor(h));
+}
+function computeDraw(img, canvas){
+  const cw=canvas.width, ch=canvas.height;
+  const scale=Math.min(cw/img.width, ch/img.height);
+  const w=Math.floor(img.width*scale);
+  const h=Math.floor(img.height*scale);
+  const x=Math.floor((cw-w)/2);
+  const y=Math.floor((ch-h)/2);
+  return {x,y,w,h,scale};
+}
+function redraw(which){
+  const canvas = which==="A" ? cvA : cvR;
+  const ctx = which==="A" ? ctxA : ctxR;
+  const img = which==="A" ? imgA : imgR;
+  const draw = which==="A" ? drawA : drawR;
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#fafafa";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  if(!img || !draw) return;
+  ctx.drawImage(img, draw.x, draw.y, draw.w, draw.h);
+}
+function loadImage(file, which){
+  const img = new Image();
+  img.onload = ()=>{
+    if(which==="A"){ imgA=img; fitCanvas(cvA); drawA=computeDraw(imgA, cvA); redraw("A"); }
+    else { imgR=img; fitCanvas(cvR); drawR=computeDraw(imgR, cvR); redraw("R"); }
+    statusEl.textContent = "Imagen cargada. Pulsa COLOR y pincha el color.";
+  };
+  img.src = URL.createObjectURL(file);
+}
+uploadA.addEventListener("click", ()=> fileA.click());
+uploadR.addEventListener("click", ()=> fileR.click());
+fileA.addEventListener("change", (e)=>{ if(e.target.files?.[0]) loadImage(e.target.files[0], "A"); });
+fileR.addEventListener("change", (e)=>{ if(e.target.files?.[0]) loadImage(e.target.files[0], "R"); });
+
+clearA.addEventListener("click", ()=>{ imgA=null; drawA=null; ctxA.clearRect(0,0,cvA.width,cvA.height); statusEl.textContent="Anverso quitado."; });
+clearR.addEventListener("click", ()=>{ imgR=null; drawR=null; ctxR.clearRect(0,0,cvR.width,cvR.height); statusEl.textContent="Reverso quitado."; });
+
+colorBtn.addEventListener("click", ()=>{
+  pickingColor = true;
+  setMode();
+  statusEl.textContent = "Modo COLOR: pincha en Anverso o Reverso.";
+  coveragePillText.innerHTML = `<b>Color:</b> pendiente`;
+  coverageHint.textContent = "Pincha el color en la imagen.";
+});
+
+clearColorBtn.addEventListener("click", ()=>{
+  pickedRGB=null; pickedFrom=null;
+  pickedDot.style.background="#fff";
+  coveragePillText.innerHTML = `<b>Color:</b> —`;
+  coverageHint.textContent = "Pulsa COLOR y pincha en la imagen.";
+  statusEl.textContent="Color borrado.";
+});
+
+function insideDraw(x,y,draw){
+  return draw && x>=draw.x && x<=draw.x+draw.w && y>=draw.y && y<=draw.y+draw.h;
+}
+function pickFromCanvas(evt, which){
+  if(!pickingColor) return;
+
+  const canvas = which==="A" ? cvA : cvR;
+  const ctx = which==="A" ? ctxA : ctxR;
+  const img = which==="A" ? imgA : imgR;
+  const draw = which==="A" ? drawA : drawR;
+  if(!img || !draw) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const cx = (evt.clientX - rect.left) * (canvas.width / rect.width);
+  const cy = (evt.clientY - rect.top) * (canvas.height / rect.height);
+  if(!insideDraw(cx, cy, draw)) return;
+
+  const px = Math.floor(cx), py = Math.floor(cy);
+  const d = ctx.getImageData(px, py, 1, 1).data;
+
+  pickedRGB = [d[0], d[1], d[2]];
+  pickedFrom = which;
+
+  // solo mostramos el punto del color, no el hex
+  pickedDot.style.background = rgbToHex(d[0],d[1],d[2]);
+
+  pickingColor = false;
+  setMode();
+  coveragePillText.innerHTML = `<b>Color:</b> pendiente`;
+  coverageHint.textContent = "Pulsa GENERAR para sacar % y gramos.";
+  statusEl.textContent = `Color guardado (${which==="A"?"Anverso":"Reverso"}). Pulsa GENERAR.`;
+}
+
+cvA.addEventListener("pointerdown", (e)=> pickFromCanvas(e, "A"));
+cvR.addEventListener("pointerdown", (e)=> pickFromCanvas(e, "R"));
+
+window.addEventListener("resize", ()=>{
+  if(imgA){ fitCanvas(cvA); drawA = computeDraw(imgA, cvA); redraw("A"); }
+  if(imgR){ fitCanvas(cvR); drawR = computeDraw(imgR, cvR); redraw("R"); }
+});
+
+/* ===================== Compute grams ===================== */
+function computeGrams(){
+  const m2 = parseFloat(m2El.value || "");
+  if(!Number.isFinite(m2) || m2<=0) return {err:"Pon m² (>0)."};
+  const aniloxKey = aniloxSelect.value;
+  if(!aniloxKey) return {err:"Falta Anilox."};
+  const consumption = parseFloat(db.anilox[aniloxKey]);
+  if(!Number.isFinite(consumption)) return {err:"Consumo inválido para ese Anilox."};
+  const pantone = pantoneSelect.value;
+  if(!pantone) return {err:"Falta Pantone."};
+  if(!pickedRGB || !pickedFrom) return {err:"Pulsa COLOR y pincha el color en la imagen."};
+
+  const canvas = pickedFrom==="A" ? cvA : cvR;
+  const draw = pickedFrom==="A" ? drawA : drawR;
+  const img = pickedFrom==="A" ? imgA : imgR;
+  if(!img || !draw) return {err:"No hay imagen cargada donde elegiste el color."};
+
+  // Reducimos y analizamos SOLO el área de dibujo
+  const tmp = document.createElement("canvas");
+  const tctx = tmp.getContext("2d", {willReadFrequently:true});
+
+  const sw = draw.w, sh = draw.h;
+  const sc = Math.min(1, MAX_SIDE / Math.max(sw, sh));
+  const aw = Math.max(1, Math.floor(sw * sc));
+  const ah = Math.max(1, Math.floor(sh * sc));
+  tmp.width = aw; tmp.height = ah;
+
+  tctx.drawImage(canvas, draw.x, draw.y, draw.w, draw.h, 0, 0, aw, ah);
+  const data = tctx.getImageData(0,0,aw,ah).data;
+
+  let printable = 0;
+  let hits = 0;
+
+  for(let i=0; i<data.length; i+=4){
+    const r=data[i], g=data[i+1], b=data[i+2], a=data[i+3];
+    if(a < 10) continue;
+    if(isNearWhite(r,g,b)) continue;
+    printable++;
+    if(distRGB([r,g,b], pickedRGB) <= TOL) hits++;
+  }
+
+  if(printable < MIN_PRINTABLE){
+    return {err:"No detecto suficiente zona imprimible. Foto más cerca y sin sombras."};
+  }
+
+  const coverage = hits / printable;
+  const grams = m2 * consumption * coverage;
+
+  return {pantone, aniloxKey, consumption, coverage, grams, m2, side:pickedFrom};
+}
+
+generateBtn.addEventListener("click", ()=>{
+  const res = computeGrams();
+  if(res.err){
+    statusEl.textContent = res.err;
+    gramsOut.textContent = "— g";
+    coveragePillText.innerHTML = `<b>Color:</b> —`;
+    coverageHint.textContent = "Pulsa COLOR y pincha en la imagen.";
+    return;
+  }
+
+  gramsOut.textContent = res.grams.toFixed(1) + " g";
+  coveragePillText.innerHTML = `<b>Color:</b> ${pct(res.coverage)}`;
+  coverageHint.textContent = `Cobertura (${res.side==="A"?"Anverso":"Reverso"}).`;
+
+  statusEl.textContent =
+    `OK → ${res.pantone} | Anilox ${res.aniloxKey} (${res.consumption.toFixed(2)} g/m²) | Cobertura ~ ${pct(res.coverage)} | m² ${res.m2} | ${res.side==="A"?"Anverso":"Reverso"}`;
+});
+
+/* ===================== Admin (edit + download) ===================== */
+const aniloxKeyEl = document.getElementById("aniloxKey");
+const aniloxValEl = document.getElementById("aniloxVal");
+const addAniloxBtn = document.getElementById("addAniloxBtn");
+const reloadDbBtn = document.getElementById("reloadDbBtn");
+const downloadDbBtn = document.getElementById("downloadDbBtn");
+const aniloxTbody = document.getElementById("aniloxTbody");
+
+const pantoneNameEl = document.getElementById("pantoneName");
+const addPantoneBtn = document.getElementById("addPantoneBtn");
+const pantoneTbody = document.getElementById("pantoneTbody");
+
+function renderAdminTables(){
+  const entries = Object.entries(db.anilox)
+    .map(([k,v]) => ({k, v: parseFloat(v)}))
+    .filter(x=> x.k !== "__proto__")
+    .sort((a,b)=> parseFloat(a.k) - parseFloat(b.k));
+
+  aniloxTbody.innerHTML = entries.length ? "" : `<tr><td colspan="3" class="small">Sin anilox en db.json</td></tr>`;
+  for(const it of entries){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><b>${it.k}</b></td>
+      <td>${Number.isFinite(it.v) ? it.v.toFixed(2) : "—"} g/m²</td>
+      <td class="right"><button class="btn" data-del-anilox="${it.k}">Borrar</button></td>
+    `;
+    aniloxTbody.appendChild(tr);
+  }
+  aniloxTbody.querySelectorAll("[data-del-anilox]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const k = btn.getAttribute("data-del-anilox");
+      delete db.anilox[k];
+      renderAdminTables();
+      renderSelects();
+    });
+  });
+
+  const ps = [...db.pantones].sort((a,b)=> a.localeCompare(b));
+  pantoneTbody.innerHTML = ps.length ? "" : `<tr><td colspan="2" class="small">Sin pantones en db.json</td></tr>`;
+  for(const p of ps){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${p}</td>
+      <td class="right"><button class="btn" data-del-p="${encodeURIComponent(p)}">Borrar</button></td>
+    `;
+    pantoneTbody.appendChild(tr);
+  }
+  pantoneTbody.querySelectorAll("[data-del-p]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const p = decodeURIComponent(btn.getAttribute("data-del-p"));
+      db.pantones = db.pantones.filter(x => x !== p);
+      renderAdminTables();
+      renderSelects();
+    });
+  });
+}
+
+addAniloxBtn.addEventListener("click", ()=>{
+  const k = (aniloxKeyEl.value || "").trim();
+  const v = parseFloat((aniloxValEl.value || "").trim());
+  if(!k || !Number.isFinite(v)){ alert("Pon anilox y consumo."); return; }
+  db.anilox[k] = v;
+  aniloxKeyEl.value=""; aniloxValEl.value="";
+  renderAdminTables();
+  renderSelects();
+});
+
+addPantoneBtn.addEventListener("click", ()=>{
+  const p = (pantoneNameEl.value || "").trim();
+  if(!p){ alert("Pon un pantone."); return; }
+  if(!db.pantones.includes(p)) db.pantones.push(p);
+  pantoneNameEl.value="";
+  renderAdminTables();
+  renderSelects();
+});
+
+reloadDbBtn.addEventListener("click", async ()=>{
+  try{
+    await loadDbFromJson();
+    renderSelects();
+    renderAdminTables();
+    statusEl.textContent = "db.json recargado.";
+  }catch(e){
+    alert(String(e.message || e));
+  }
+});
+
+downloadDbBtn.addEventListener("click", ()=>{
+  const content = JSON.stringify(db, null, 2);
+  const blob = new Blob([content], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "db.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+/* ===================== Boot ===================== */
+(async ()=>{
+  try{
+    await loadDbFromJson();
+    renderSelects();
+    renderAdminTables();
+    statusEl.textContent = "OK. Carga imagen, pulsa COLOR, pincha color, GENERAR.";
+  }catch(e){
+    statusEl.textContent = "ERROR cargando db.json. Abre desde GitHub Pages o servidor local (no file://).";
+    renderSelects();
+    renderAdminTables();
+    console.error(e);
+  }
+})();
+</script>
+</body>
+</html>
